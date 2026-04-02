@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QProcess, QTimer, Signal
+from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal
 
-from app.framework.packaging import executor_command
+from app.framework.packaging import executor_command, executor_environment
 
 
 class ProcessRunner(QObject):
@@ -21,6 +21,7 @@ class ProcessRunner(QObject):
 
         self._runtime_ms = 0
         self._cancelled = False
+        self._timed_out = False
         self._timing = QTimer(self)
         self._timing.timeout.connect(self._tick)
 
@@ -29,14 +30,24 @@ class ProcessRunner(QObject):
         self._timeout_timer.timeout.connect(self._on_timeout)
 
     def run(self, script_id: str, payload_json: str, timeout_seconds: int | None = None) -> None:
+        if self.is_running():
+            self.stderr_text.emit("[framework] A process is already running.\n")
+            return
+
         command = executor_command(script_id, payload_json)
         self._runtime_ms = 0
         self._cancelled = False
+        self._timed_out = False
         self._timing.start(100)
         if timeout_seconds:
             self._timeout_timer.start(timeout_seconds * 1000)
         else:
             self._timeout_timer.stop()
+
+        env = QProcessEnvironment.systemEnvironment()
+        for key, value in executor_environment().items():
+            env.insert(key, value)
+        self._process.setProcessEnvironment(env)
         self._process.start(command[0], command[1:])
 
     def is_running(self) -> bool:
@@ -46,14 +57,18 @@ class ProcessRunner(QObject):
         if self.is_running():
             self._cancelled = True
             self._process.terminate()
-            if not self._process.waitForFinished(1200):
-                self._process.kill()
+            QTimer.singleShot(1200, self._kill_if_still_running)
+
+    def _kill_if_still_running(self) -> None:
+        if self.is_running():
+            self._process.kill()
 
     def _tick(self) -> None:
         self._runtime_ms += 100
 
     def _on_timeout(self) -> None:
         if self.is_running():
+            self._timed_out = True
             self.stderr_text.emit("[framework] Execution timed out. Terminating process.\n")
             self._process.kill()
 
@@ -69,10 +84,9 @@ class ProcessRunner(QObject):
 
     def _on_finished(self, exit_code: int, _status: QProcess.ExitStatus) -> None:
         self._timing.stop()
-        timed_out = self._timeout_timer.isActive() is False and exit_code == -1
         self._timeout_timer.stop()
 
         status = "cancelled" if self._cancelled else "success" if exit_code == 0 else "failed"
-        if timed_out:
+        if self._timed_out:
             status = "timeout"
         self.finished.emit(exit_code, status, self._runtime_ms / 1000.0)

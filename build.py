@@ -12,13 +12,21 @@ GENERATED_IMPORTS = PROJECT_ROOT / "app" / "framework" / "generated_plugin_impor
 
 def discover_plugin_imports() -> list[str]:
     modules: set[str] = set()
+    if not SCRIPTS_ROOT.exists():
+        return []
     for plugin_dir in sorted([p for p in SCRIPTS_ROOT.iterdir() if p.is_dir()]):
-        py_files = list(plugin_dir.glob("*.py"))
+        py_files = sorted(plugin_dir.rglob("*.py"))
         for py_file in py_files:
-            if py_file.name == "__pycache__":
+            if "__pycache__" in py_file.parts:
                 continue
-            stem = py_file.stem
-            modules.add(f"app.scripts.{plugin_dir.name}.{stem}")
+            relative_parts = py_file.relative_to(plugin_dir).with_suffix("").parts
+            if relative_parts[-1] == "__init__":
+                relative_parts = relative_parts[:-1]
+            if not relative_parts:
+                modules.add(f"app.scripts.{plugin_dir.name}")
+                continue
+            dotted_suffix = ".".join(relative_parts)
+            modules.add(f"app.scripts.{plugin_dir.name}.{dotted_suffix}")
     return sorted(modules)
 
 

@@ -47,3 +47,16 @@ def test_contract_rejects_duplicate_input_names() -> None:
 def test_choice_field_requires_choices() -> None:
     with pytest.raises(ValidationError):
         ScriptInput(name="env", label="Env", input_type=InputType.CHOICE)
+
+
+def test_dangerous_contract_requires_confirmation_by_default() -> None:
+    contract = ScriptContract(
+        id="dangerous_plugin",
+        name="Danger",
+        description="desc",
+        version="1.0.0",
+        entry_module="sample.module",
+        entry_function="run",
+        dangerous=True,
+    )
+    assert contract.requires_confirmation is True

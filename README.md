@@ -163,9 +163,17 @@ Key UX features:
 Install dependencies:
 
 ```bash
+# macOS/Linux
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+```
+
+```powershell
+# Windows PowerShell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
 Run GUI:
@@ -263,7 +271,16 @@ pyinstaller app.spec --clean --noconfirm
 Run built app (example):
 
 ```bash
+# macOS
 ./dist/LaunchBox
+
+# Linux
+./dist/LaunchBox
+```
+
+```powershell
+# Windows
+.\dist\LaunchBox.exe
 ```
 
 ## Adding a New Plugin

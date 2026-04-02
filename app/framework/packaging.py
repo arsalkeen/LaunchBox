@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 from .generated_plugin_imports import PLUGIN_HIDDEN_IMPORTS
-from .paths import is_frozen, resources_root, scripts_root
+from .paths import is_frozen, resources_root, runtime_base_dir, scripts_root
 
 
 def executor_command(script_id: str, payload_json: str) -> list[str]:
     if is_frozen():
         return [sys.executable, "--executor", "--script-id", script_id, "--payload", payload_json]
-    return [sys.executable, "-m", "app.framework.executor", "--script-id", script_id, "--payload", payload_json]
+    return [sys.executable, "-u", "-m", "app.framework.executor", "--script-id", script_id, "--payload", payload_json]
+
+
+def executor_environment(base: dict[str, str] | None = None) -> dict[str, str]:
+    env = dict(base if base is not None else os.environ)
+    env.setdefault("PYTHONUNBUFFERED", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    return env
 
 
 def pyinstaller_datas() -> list[tuple[str, str]]:
@@ -32,5 +40,4 @@ def packaged_plugins_note() -> str:
 
 
 def resolve_bundled_path(relative: str) -> Path:
-    base = Path(getattr(sys, "_MEIPASS", Path.cwd()))
-    return base / relative
+    return runtime_base_dir() / relative

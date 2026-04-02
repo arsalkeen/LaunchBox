@@ -11,10 +11,15 @@ def show_validation_errors(parent: QWidget, issues: list[ValidationIssue]) -> No
 
 
 def confirm_plugin_execution(parent: QWidget, contract: ScriptContract) -> bool:
-    if not contract.requires_confirmation:
+    if not contract.requires_confirmation and not contract.dangerous:
         return True
     title = "Confirm Dangerous Action" if contract.dangerous else "Confirm Execution"
-    text = contract.confirm_text or f"Run {contract.name}?"
+    if contract.confirm_text:
+        text = contract.confirm_text
+    elif contract.dangerous:
+        text = f"{contract.name} is marked as dangerous. Do you want to continue?"
+    else:
+        text = f"Run {contract.name}?"
     return QMessageBox.question(parent, title, text) == QMessageBox.StandardButton.Yes
 
 

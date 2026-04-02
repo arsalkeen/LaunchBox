@@ -159,6 +159,8 @@ class ScriptContract(BaseModel):
 
     @model_validator(mode="after")
     def validate_contract(self) -> "ScriptContract":
+        if self.dangerous and not self.requires_confirmation:
+            self.requires_confirmation = True
         if self.requires_confirmation and not self.confirm_text:
             self.confirm_text = f"Please confirm execution of '{self.name}'."
         if self.timeout_seconds is not None and self.timeout_seconds <= 0:
