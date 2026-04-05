@@ -1,4 +1,4 @@
-# LaunchBox (Pattern B Plugin Framework)
+# LaunchBox (GUI based Plugin Framework)
 
 LaunchBox is a production-oriented Python desktop framework that turns internal Python script functions into discoverable, form-driven tools for non-technical staff.
 
